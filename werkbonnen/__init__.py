@@ -510,3 +510,7 @@ def complete(order_id):
         db().execute("UPDATE orders SET data=?,status='completed',version=version+1,updated_at=?,signed_at=?,signed_by=?,signature_id=? WHERE id=?",
                      (json.dumps(values), stamp, stamp, signed_by.strip(), photo_id, order_id))
     return jsonify(payload(row(order_id)))
+
+# Office file attachments (2026-12-21).
+from .attachments import install as _install_office_attachments
+_install_office_attachments()
