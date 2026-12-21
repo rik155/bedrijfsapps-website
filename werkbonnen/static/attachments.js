@@ -5,7 +5,7 @@ renderDetail = function () {
   renderWorkOrderWithoutAttachments();
   const orderId = current.id;
   const panel = document.createElement('section');
-  panel.className = 'panel';
+  panel.className = 'panel werkbon-attachments';
   const heading = document.createElement('h2');
   heading.textContent = 'Bijlagen van kantoor';
   panel.appendChild(heading);

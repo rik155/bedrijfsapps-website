@@ -16,8 +16,8 @@ import urllib.request
 
 REPO = 'https://raw.githubusercontent.com/rik155/bedrijfsapps-website/'
 HOOK = '\n# Office file attachments (2026-12-21).\nfrom .attachments import install as _install_office_attachments\n_install_office_attachments()\n'
-SCRIPT = '  <script src="/werkbonnen/static/attachments.js?v=20261221" defer></script>\n'
-NEW_FILES = ('werkbonnen/attachments.py', 'werkbonnen/static/attachments.js', 'tests/test_attachments.py')
+SCRIPT = '  <link rel="stylesheet" href="/werkbonnen/static/attachments.css?v=20261221">\n  <script src="/werkbonnen/static/attachments.js?v=20261221" defer></script>\n'
+NEW_FILES = ('werkbonnen/attachments.py', 'werkbonnen/static/attachments.js', 'werkbonnen/static/attachments.css', 'tests/test_attachments.py')
 
 
 def run(args, **kwargs):
@@ -104,7 +104,7 @@ with tempfile.TemporaryDirectory(prefix='werkbon-bijlagen-test-') as folder:
     run(['docker', 'exec', '-i', container, 'python', '-c', test_code], input=archive.getvalue())
 
     changed = ['werkbonnen/__init__.py', 'werkbonnen/templates/werkbon.html',
-               'werkbonnen/attachments.py', 'werkbonnen/static/attachments.js']
+               'werkbonnen/attachments.py', 'werkbonnen/static/attachments.js', 'werkbonnen/static/attachments.css']
     # Preserve the source checkout too when that package exists on this VPS.
     source = Path.home() / 'bedrijfsapps-website'
     source_plan = {}
