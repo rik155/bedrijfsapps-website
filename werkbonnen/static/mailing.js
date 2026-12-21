@@ -20,6 +20,7 @@ renderDetail = function () {
     return;
   }
   async function updateMailStatus() {
+    clearTimeout(workOrderMailTimer);
     try {
       const state = await api('/orders/' + orderId + '/email');
       if (!panel.isConnected || !current || current.id !== orderId) return;
@@ -35,7 +36,7 @@ renderDetail = function () {
         panel.appendChild(stamp);
       }
       if (mode === 'kantoor' && role === 'kantoor' &&
-          ['not_queued', 'failed', 'waiting_configuration', 'unknown', 'cancelled'].includes(state.state)) {
+          ['not_queued', 'failed', 'partial', 'waiting_configuration', 'unknown', 'cancelled'].includes(state.state)) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'secondary';

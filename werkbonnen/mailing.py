@@ -23,6 +23,7 @@ STATES = {
     'retry': 'De maildienst is tijdelijk bezet. Er volgt automatisch een nieuwe poging.',
     'sent': 'Verzonden naar de maildienst voor klant en kantoor.',
     'failed': 'E-mail kon niet worden verstuurd.',
+    'partial': 'De werkbon is nog niet naar alle ontvangers verstuurd.',
     'unknown': 'Ontvangst door de maildienst is onzeker. Controleer eerst of de e-mail is aangekomen.',
     'waiting_configuration': 'Mailinstellingen ontbreken of zijn ongeldig.',
     'cancelled': 'Verzending gestopt omdat de werkbon is verwijderd.',
@@ -33,6 +34,13 @@ def settings():
     override = current_app.config.get('WERKBON_MAIL_SETTINGS')
     if override is not None:
         return dict(override)
+    smtp_path = Path(current_app.config['WERKBON_DATA_DIR']) / '.smtp-config.json'
+    try:
+        smtp_settings = json.loads(smtp_path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        smtp_settings = {}
+    if isinstance(smtp_settings, dict) and smtp_settings.get('transport') == 'smtp':
+        return smtp_settings
     path = Path(current_app.config['WERKBON_DATA_DIR']) / '.mail-config.json'
     try:
         stored = json.loads(path.read_text(encoding='utf-8'))
@@ -47,6 +55,16 @@ def settings():
 
 
 def configured(config):
+    if config.get('transport') == 'smtp':
+        try:
+            return bool(EMAIL.fullmatch(config.get('sender_email', ''))
+                and EMAIL.fullmatch(config.get('office_email', ''))
+                and re.fullmatch(r'[A-Za-z0-9.-]+', config.get('smtp_host', ''))
+                and 1 <= int(config.get('smtp_port', 0)) <= 65535
+                and config.get('smtp_security') in ('ssl', 'starttls')
+                and config.get('smtp_username') and config.get('smtp_password'))
+        except (TypeError, ValueError):
+            return False
     return bool(config.get('api_key') and EMAIL.fullmatch(config.get('sender_email', ''))
                 and EMAIL.fullmatch(config.get('office_email', '')))
 
@@ -165,6 +183,27 @@ def process_one():
         finish(order_id, lease, 'failed', 'De werkbon-PDF kon niet worden voorbereid.')
         return True
 
+    if config.get('transport') == 'smtp':
+        from .smtp_transport import send
+        delivered = json.loads(job['delivered'] or '[]')
+
+        def accepted(address):
+            # Persist each DATA acceptance so a retry never repeats confirmed recipients.
+            delivered.append(address)
+            with db():
+                changed = db().execute('UPDATE work_order_mail SET delivered=? WHERE order_id=? AND lease=?',
+                    (json.dumps(delivered), order_id, lease)).rowcount
+                if changed != 1:
+                    raise RuntimeError('Verzendlease is gewijzigd.')
+        result = send(config, body, document, delivered, accepted)
+        if result.get('temporary'):
+            attempts = db().execute('SELECT attempts FROM work_order_mail WHERE order_id=?', (order_id,)).fetchone()[0]
+            if attempts < 5:
+                finish(order_id, lease, 'retry', result['error'], delay=60)
+                return True
+        finish(order_id, lease, result['state'], result['error'], message_id=result['message_id'])
+        return True
+
     try:
         response = requests.post('https://api.brevo.com/v3/smtp/email',
             headers={'api-key': config['api_key'], 'accept': 'application/json'},
@@ -224,7 +263,7 @@ def install():
                 state TEXT NOT NULL DEFAULT 'queued', attempts INTEGER NOT NULL DEFAULT 0,
                 next_attempt REAL NOT NULL DEFAULT 0, lease TEXT, lease_until REAL NOT NULL DEFAULT 0,
                 request_id TEXT, recipients TEXT, message_id TEXT, error TEXT NOT NULL DEFAULT '',
-                updated_at TEXT NOT NULL, sent_at TEXT);
+                updated_at TEXT NOT NULL, sent_at TEXT, delivered TEXT NOT NULL DEFAULT '[]');
                 CREATE TRIGGER IF NOT EXISTS queue_signed_work_order_mail
                 AFTER UPDATE OF status ON orders
                 WHEN NEW.status='completed' AND OLD.status!='completed'
@@ -232,6 +271,9 @@ def install():
                     INSERT OR IGNORE INTO work_order_mail(order_id,updated_at)
                     VALUES(NEW.id,NEW.updated_at);
                 END;''')
+            conn.execute('BEGIN IMMEDIATE')
+            if 'delivered' not in {column[1] for column in conn.execute('PRAGMA table_info(work_order_mail)')}:
+                conn.execute("ALTER TABLE work_order_mail ADD COLUMN delivered TEXT NOT NULL DEFAULT '[]'")
         if not state.app.config.get('TESTING') and state.app.config.get('WERKBON_MAIL_WORKER_ENABLED', True):
             threading.Thread(target=worker, args=(state.app,), daemon=True, name='werkbon-mail').start()
 
