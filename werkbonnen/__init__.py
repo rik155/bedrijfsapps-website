@@ -514,3 +514,7 @@ def complete(order_id):
 # Office file attachments (2026-12-21).
 from .attachments import install as _install_office_attachments
 _install_office_attachments()
+
+# Automatic signed work-order mail (2026-12-21).
+from .mailing import install as _install_work_order_mail
+_install_work_order_mail()
