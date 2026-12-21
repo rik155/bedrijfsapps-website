@@ -1,7 +1,7 @@
 name: Test werkbonnen
 on:
   push:
-    branches: [feat/werkbon-bijlagen, feat/werkbon-email, feat/werkbon-smtp]
+    branches: [feat/werkbon-bijlagen, feat/werkbon-email, feat/werkbon-smtp, feat/werkbon-medewerkers-indeling]
   pull_request:
     paths:
       - "werkbonnen/**"
@@ -9,6 +9,7 @@ on:
       - "deploy_werkbon_bijlagen.py"
       - "deploy_werkbon_mail.py"
       - "deploy_werkbon_smtp.py"
+      - "deploy_werkbon_indeling.py"
       - ".github/workflows/test-werkbon-bijlagen.yml"
 permissions:
   contents: read
@@ -25,3 +26,7 @@ jobs:
       - run: python -m py_compile werkbonnen/attachments.py deploy_werkbon_bijlagen.py werkbonnen/mailing.py deploy_werkbon_mail.py werkbonnen/smtp_transport.py deploy_werkbon_smtp.py
       - run: node --check werkbonnen/static/attachments.js
       - run: node --check werkbonnen/static/mailing.js
+      - run: python -m py_compile deploy_werkbon_indeling.py
+      - run: node --check werkbonnen/static/field-flow.js
+      - run: npm install --prefix "$RUNNER_TEMP/field-flow-node" --no-save jsdom@26.0.0
+      - run: NODE_PATH="$RUNNER_TEMP/field-flow-node/node_modules" node tests/field_flow_dom.cjs

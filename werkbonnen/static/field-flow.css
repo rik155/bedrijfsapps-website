@@ -1,0 +1,13 @@
+body:not([data-mode="kantoor"]) .field-detail-grid{display:block}
+.field-workflow{max-width:860px;margin-inline:auto}
+.field-workflow>.panel{min-width:0;scroll-margin-top:20px}
+.field-workflow>.panel>h2{display:flex;align-items:center;gap:12px}
+.field-step-number{display:inline-grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;font-size:.95rem}
+.field-workflow .field-attachments{border:0;border-top:1px solid var(--line);border-radius:0;padding:22px 0 0;margin-top:22px;background:transparent}
+.field-workflow .field-attachments h3{margin-bottom:14px}
+.field-workflow .photo-head{justify-content:flex-start;flex-wrap:wrap}
+.field-workflow .photo-section{margin:0;padding:0;border:0}
+.field-order-info>summary{cursor:pointer;color:var(--navy);font-weight:650;padding:12px}
+.field-order-info>.panel{margin-top:10px}
+@media(max-width:580px){.field-workflow{gap:18px}.field-workflow>.panel>h2{font-size:1.15rem}.field-workflow .photo-picker{min-height:44px;display:inline-flex;align-items:center}.field-workflow .photo-head>div{display:flex;gap:10px;flex-wrap:wrap}}
+@media print{.field-workflow{max-width:none;display:block}.field-step-number{background:transparent;color:inherit;border:1px solid #ccc}.field-order-info{display:none}}
